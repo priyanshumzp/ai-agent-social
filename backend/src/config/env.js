@@ -26,7 +26,11 @@ const envSchema = z.object({
       required_error: 'AGENT_API_KEY_SECRET is required. Set a strong HMAC secret in backend/.env.',
     })
     .min(16, 'AGENT_API_KEY_SECRET must be at least 16 characters long.'),
-  FRONTEND_URL: z.string().url('FRONTEND_URL must be a valid URL.').default('http://localhost:5173'),
+  FRONTEND_URL: z
+    .string()
+    .min(1, 'FRONTEND_URL cannot be empty.')
+    .default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -77,6 +81,49 @@ export function getActiveAIProviderConfig() {
 export function hasValidAIKey() {
   const { apiKey } = getActiveAIProviderConfig();
   return Boolean(apiKey && !PLACEHOLDER_KEYS.has(apiKey));
+}
+
+export function getAllowedOrigins() {
+  const rawEntries = `${env.FRONTEND_URL},${env.CORS_ORIGINS || ''}`
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  const origins = new Set();
+  for (const entry of rawEntries) {
+    try {
+      const parsedUrl = new URL(entry);
+      if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+        origins.add(parsedUrl.origin);
+      }
+    } catch {
+      // Ignore malformed extra entries rather than crashing; FRONTEND_URL is validated below if needed.
+    }
+  }
+
+  return Array.from(origins);
+}
+
+export function createCorsOriginValidator() {
+  const allowedOrigins = new Set(getAllowedOrigins());
+
+  return (requestOrigin, callback) => {
+    // Allow non-browser requests (health checks, curl, server-to-server) with no Origin header.
+    if (!requestOrigin) {
+      return callback(null, true);
+    }
+
+    try {
+      const normalizedOrigin = new URL(requestOrigin).origin;
+      if (allowedOrigins.has(normalizedOrigin)) {
+        return callback(null, true);
+      }
+    } catch {
+      return callback(null, false);
+    }
+
+    return callback(null, false);
+  };
 }
 
 export function requireAIConfig() {

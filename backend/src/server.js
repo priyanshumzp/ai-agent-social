@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { Server } from 'socket.io';
-import { env, getActiveAIProviderConfig, hasValidAIKey } from './config/env.js';
+import { createCorsOriginValidator, env, getActiveAIProviderConfig, hasValidAIKey } from './config/env.js';
 import { connectDatabase, disconnectDatabase } from './config/db.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
@@ -24,7 +24,7 @@ async function startServer() {
 
   const io = new Server(httpServer, {
     cors: {
-      origin: env.FRONTEND_URL,
+      origin: createCorsOriginValidator(),
       credentials: true,
     },
   });

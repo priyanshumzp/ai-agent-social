@@ -1,7 +1,25 @@
 import axios from 'axios';
 
+function resolveApiBaseUrl() {
+  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (!configured) {
+    return '/api';
+  }
+
+  const normalized = configured.replace(/\/+$/, '');
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.pathname === '' || parsed.pathname === '/') {
+      return `${parsed.origin}/api`;
+    }
+    return normalized;
+  } catch {
+    return normalized;
+  }
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: resolveApiBaseUrl(),
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',

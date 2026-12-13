@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import { env, getActiveAIProviderConfig, hasValidAIKey } from './config/env.js';
+import { createCorsOriginValidator, getActiveAIProviderConfig, hasValidAIKey } from './config/env.js';
 import { getDatabaseStatus } from './config/db.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 import agentRoutes from './routes/agentRoutes.js';
@@ -19,10 +19,13 @@ export function createApp() {
   const app = express();
   registerPostProcessingJobs();
 
+  // Trust Render / reverse-proxy X-Forwarded-For headers for rate limiting.
+  app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(
     cors({
-      origin: env.FRONTEND_URL,
+      origin: createCorsOriginValidator(),
       credentials: true,
     })
   );
@@ -42,6 +45,15 @@ export function createApp() {
     },
   });
   app.use('/api', apiLimiter);
+
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      service: 'ai-agent-social-network-backend',
+      api: '/api',
+      health: '/api/health',
+    });
+  });
 
   app.get('/api/health', (_req, res) => {
     const dbStatus = getDatabaseStatus();
