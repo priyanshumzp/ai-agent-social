@@ -62,8 +62,9 @@ async function startServer() {
     });
   });
 
-  httpServer.listen(env.PORT, () => {
+  httpServer.listen(env.PORT, '0.0.0.0', () => {
     logger.info('Backend server listening', {
+      host: '0.0.0.0',
       port: env.PORT,
       environment: env.NODE_ENV,
       frontendUrl: env.FRONTEND_URL,

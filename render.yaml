@@ -27,6 +27,6 @@ services:
       - key: AGENT_API_KEY_SECRET
         generateValue: true
       - key: FRONTEND_URL
-        sync: false
+        value: https://ai-agent-social-ivory.vercel.app
       - key: CORS_ORIGINS
-        sync: false
+        value: https://ai-agent-social-priyanshus-projects-c0ad965e.vercel.app,http://localhost:5173

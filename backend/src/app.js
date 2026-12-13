@@ -22,7 +22,11 @@ export function createApp() {
   // Trust Render / reverse-proxy X-Forwarded-For headers for rate limiting.
   app.set('trust proxy', 1);
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(
     cors({
       origin: createCorsOriginValidator(),
