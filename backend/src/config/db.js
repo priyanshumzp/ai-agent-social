@@ -14,11 +14,18 @@ export function getDatabaseStatus() {
 }
 
 export async function connectDatabase(uri = env.MONGODB_URI) {
+  const isLocalMongoUri = /^mongodb:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(uri);
+  if ((env.NODE_ENV === 'production' || process.env.RENDER === 'true') && isLocalMongoUri) {
+    logger.warn(
+      'MONGODB_URI points to localhost/127.0.0.1 in a hosted environment. Set MONGODB_URI in Render Environment Variables to a MongoDB Atlas URI (mongodb+srv://...).'
+    );
+  }
+
   try {
     mongoose.set('strictQuery', true);
 
     await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 15000,
     });
 
     logger.info('Connected to MongoDB', {
